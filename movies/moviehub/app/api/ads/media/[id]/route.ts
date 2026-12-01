@@ -1,0 +1,9 @@
+import { createReadStream } from "node:fs";
+import { access, stat } from "node:fs/promises";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/database";
+
+export const runtime="nodejs";
+export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){const{id}=await params;const now=new Date();const media=await prisma.adMedia.findUnique({where:{id},include:{advertisement:{include:{campaign:true,advertiser:true}}}});const ad=media?.advertisement;if(!media||!ad||ad.status!=="active"||ad.advertiser&&ad.advertiser.status!=="approved"||ad.campaign&&ad.campaign.status!=="active"||ad.startsAt&&ad.startsAt>now||ad.endsAt&&ad.endsAt<=now||ad.campaign?.startsAt&&ad.campaign.startsAt>now||ad.campaign?.endsAt&&ad.campaign.endsAt<=now)return NextResponse.json({error:"Advertisement media is unavailable."},{status:404});const placement=await prisma.adPlacement.findUnique({where:{key:ad.placement},select:{enabled:true}});if(!placement?.enabled)return NextResponse.json({error:"Advertisement media is unavailable."},{status:404});const filePath=path.join(process.cwd(),"storage",media.storagePath);try{await access(filePath);const info=await stat(filePath);const disposition=media.kind==="document"?"attachment":"inline";const safeName=media.fileName.replace(/[\r\n"\\]/g,"_");return new NextResponse(Readable.toWeb(createReadStream(filePath)) as ReadableStream,{headers:{"Content-Type":media.mimeType,"Content-Length":String(info.size),"Content-Disposition":`${disposition}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store","Content-Security-Policy":"default-src 'none'; sandbox"}});}catch{return NextResponse.json({error:"Advertisement media could not be found."},{status:404});}}

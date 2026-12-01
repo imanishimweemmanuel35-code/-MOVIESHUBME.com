@@ -1,0 +1,19 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/database";
+
+export const runtime = "nodejs";
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const types: Record<string,{mime:string;kind:string}> = {
+  ".jpg":{mime:"image/jpeg",kind:"image"},".jpeg":{mime:"image/jpeg",kind:"image"},".png":{mime:"image/png",kind:"image"},".webp":{mime:"image/webp",kind:"image"},".gif":{mime:"image/gif",kind:"image"},
+  ".mp4":{mime:"video/mp4",kind:"video"},".webm":{mime:"video/webm",kind:"video"},".mov":{mime:"video/quicktime",kind:"video"},
+  ".pdf":{mime:"application/pdf",kind:"document"},".docx":{mime:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",kind:"document"},".pptx":{mime:"application/vnd.openxmlformats-officedocument.presentationml.presentation",kind:"document"},
+};
+function validMagic(bytes:Buffer,ext:string){if([".jpg",".jpeg"].includes(ext))return bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;if(ext===".png")return bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));if(ext===".webp")return bytes.toString("ascii",0,4)==="RIFF"&&bytes.toString("ascii",8,12)==="WEBP";if(ext===".gif")return ["GIF87a","GIF89a"].includes(bytes.toString("ascii",0,6));if(ext===".pdf")return bytes.toString("ascii",0,5)==="%PDF-";if([".mp4",".mov"].includes(ext))return bytes.length>=12&&bytes.toString("ascii",4,8)==="ftyp";if(ext===".webm")return bytes.length>=4&&bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;if([".docx",".pptx"].includes(ext))return bytes[0]===0x50&&bytes[1]===0x4b&&bytes[2]===0x03&&bytes[3]===0x04;return false;}
+export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){
+ const session=await auth();if(!session||(session.user as typeof session.user&{role?:string}).role!=="admin")return NextResponse.json({error:"Administrator access is required."},{status:401});
+ try{const{id}=await params;const ad=await prisma.advertisement.findUnique({where:{id},select:{id:true}});if(!ad)return NextResponse.json({error:"Advertisement not found."},{status:404});const form=await request.formData();const file=form.get("file");if(!(file instanceof File)||!file.size||file.size>MAX_FILE_BYTES)return NextResponse.json({error:"Choose a file smaller than 50 MB."},{status:400});const extension=path.extname(file.name).toLowerCase();const spec=types[extension];if(!spec||file.type&&file.type!==spec.mime&&file.type!=="application/octet-stream")return NextResponse.json({error:"Supported formats: JPG, PNG, WebP, GIF, MP4, WebM, MOV, PDF, DOCX and PPTX."},{status:400});const bytes=Buffer.from(await file.arrayBuffer());if(!validMagic(bytes,extension))return NextResponse.json({error:"File contents do not match the selected media type."},{status:400});const name=path.basename(file.name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||`ad${extension}`;const stored=`${randomUUID()}-${name}`;const directory=path.join(process.cwd(),"storage","ads");await mkdir(directory,{recursive:true,mode:0o700});await writeFile(path.join(directory,stored),bytes,{flag:"wx",mode:0o600});const media=await prisma.adMedia.create({data:{advertisementId:id,fileName:name,storagePath:`ads/${stored}`,mimeType:spec.mime,fileSize:BigInt(bytes.length),kind:spec.kind}});await prisma.adRevision.create({data:{advertisementId:id,editor:session.user?.email||"Administrator",snapshot:{mediaAdded:name,kind:spec.kind}}});return NextResponse.json({media:{id:media.id,fileName:name,kind:spec.kind,url:`/api/ads/media/${media.id}`}}, {status:201});}catch(error){console.error("Advertisement media upload failed",error);return NextResponse.json({error:"Could not store advertisement media."},{status:500});}
+}

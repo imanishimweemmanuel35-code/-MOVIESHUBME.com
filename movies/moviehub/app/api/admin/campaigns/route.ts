@@ -1,0 +1,10 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/database";
+
+async function admin() { const s=await auth(); return s && (s.user as typeof s.user & {role?:string}).role === "admin" ? s : null; }
+export async function GET() { if(!await admin()) return NextResponse.json({error:"Administrator access is required."},{status:401}); return NextResponse.json({campaigns:await prisma.adCampaign.findMany({include:{advertiser:{select:{id:true,name:true}},_count:{select:{ads:true}}},orderBy:{updatedAt:"desc"},take:300})}); }
+export async function POST(request:Request) {
+ const session=await admin(); if(!session)return NextResponse.json({error:"Administrator access is required."},{status:401});
+ try { const b=await request.json(); const name=typeof b.name==="string"?b.name.trim():""; const startsAt=b.startsAt?new Date(b.startsAt):null; const endsAt=b.endsAt?new Date(b.endsAt):null; const budget=b.budget===""||b.budget==null?null:Number(b.budget); if(!name||name.length>160||budget!==null&&(!Number.isFinite(budget)||budget<0)||startsAt&&Number.isNaN(startsAt.getTime())||endsAt&&Number.isNaN(endsAt.getTime())||startsAt&&endsAt&&startsAt>=endsAt)return NextResponse.json({error:"Enter a campaign name, valid dates, and a nonnegative budget."},{status:400}); if(b.advertiserId&&!await prisma.advertiser.findFirst({where:{id:b.advertiserId,status:"approved"}}))return NextResponse.json({error:"Choose an approved advertiser."},{status:400}); const campaign=await prisma.adCampaign.create({data:{name,description:typeof b.description==="string"?b.description.slice(0,1200):null,advertiserId:b.advertiserId||null,budget,startsAt,endsAt,status:["active","paused","draft"].includes(b.status)?b.status:"draft"}}); await prisma.activityLog.create({data:{actor:session.user?.name||"Administrator",action:"Created ad campaign",entity:"AdCampaign",entityId:campaign.id,details:campaign.name}}); return NextResponse.json({campaign},{status:201}); } catch { return NextResponse.json({error:"Could not create campaign."},{status:500}); }
+}
