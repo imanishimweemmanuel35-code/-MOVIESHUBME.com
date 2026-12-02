@@ -155,16 +155,19 @@ model Subtitle {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  name         String
-  email        String        @unique
-  passwordHash String
-  role         String        @default("user") // user | admin
-  status       String        @default("active") // active | suspended
-  lastLoginAt  DateTime?
-  createdAt    DateTime      @default(now())
-  watchlists   Watchlist[]
-  downloadLogs DownloadLog[]
+  id               String        @id @default(cuid())
+  name             String
+  email            String        @unique
+  passwordHash     String
+  role             String        @default("user") // user | admin
+  status           String        @default("active") // active | suspended
+  lastLoginAt      DateTime?
+  lastLoginCountry String?       @db.Char(2)
+  createdAt        DateTime      @default(now())
+  watchlists       Watchlist[]
+  downloadLogs     DownloadLog[]
+
+  @@index([lastLoginCountry, lastLoginAt])
 }
 
 // Download records deliberately keep delivery metadata separate from playback

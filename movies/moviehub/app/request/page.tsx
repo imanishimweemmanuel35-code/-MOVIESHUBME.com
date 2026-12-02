@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   description: "Request a movie or web series and choose your preferred audio language.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function RequestPage() {
   const { movies: recentlyAdded } = await getAllMovies({ limit: 5 });
 

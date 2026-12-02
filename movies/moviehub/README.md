@@ -133,6 +133,39 @@ npm run dev
 
 Open **http://localhost:3000**
 
+## GitHub and Vercel deployment
+
+The Git repository contains this application in `movies/moviehub/`. When importing the repository into Vercel, set **Root Directory** to `movies/moviehub` and enable including files outside the root directory only if Vercel requests it. The build command is `npm run build`; the package script generates Prisma Client before compiling Next.js.
+
+### Required Vercel environment
+
+Add these values in Vercel for **Production**, **Preview**, and **Development** as appropriate:
+
+- `DATABASE_URL`: a reachable hosted PostgreSQL connection string. Do not use localhost or the development `.env` value.
+- `AUTH_SECRET`: a new, strong, unique production secret. Generate one with `openssl rand -base64 32`.
+- `NEXT_PUBLIC_APP_URL`: the canonical public URL for the deployment, such as your custom HTTPS domain. The generated Vercel URL can be used for previews.
+- `TMDB_API_KEY`: optional; only needed for the external title lookup.
+
+Copy `.env.example` as a reference. Never commit `.env` or put secrets in `NEXT_PUBLIC_*` variables.
+
+### Database migration
+
+Before sending production traffic, run `npm run db:deploy` from the `movies/moviehub/` directory with `DATABASE_URL` set to the production database. Review migrations and take a database backup before applying schema changes. Do not run `db:reset` against production.
+
+For a brand-new empty database, create the first administrator and sample catalogue by setting `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` in a secure local environment and running `npm run db:seed` once with the production `DATABASE_URL`. The seed updates the configured admin password if that email already exists, so do not run it as part of normal deploys.
+
+### Persistent file storage requirement
+
+The current image, advertisement, and managed-download upload routes write to the local filesystem (`public/uploads` or `storage/`). Vercel function filesystems are ephemeral, so those uploads and locally streamed files are **not production ready on Vercel** and may disappear between invocations. Configure object storage and change these routes to store and serve files there before relying on uploaded media or managed downloads. Externally hosted HTTPS streaming and download links do not use that local file storage.
+
+### GitHub checks
+
+The repository workflow at `.github/workflows/moviehub-ci.yml` runs install, Prisma generation, lint, TypeScript, and a production build on pushes and pull requests to `main` or `master`. GitHub Pages is not suitable for this app because it needs Next.js server functions, authentication, and PostgreSQL; use GitHub as the source repository and Vercel (or another Node.js host) to run the app.
+
+### Before launch
+
+The build passing does not provision PostgreSQL, file storage, backups, or monitoring. Configure those services, apply reviewed migrations, and verify sign-in and media delivery on a deployed preview before switching a production domain.
+
 ---
 
 ## Pages

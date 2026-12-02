@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Activity, BarChart3, CircleAlert, Clapperboard, Download, Film, FolderKanban, History, Images, LayoutDashboard, Link2, Server, Settings, ShieldCheck, Users, Video, Megaphone, Target, Building2 } from "lucide-react";
+import { Activity, BarChart3, CircleAlert, Clapperboard, Download, Film, FolderKanban, History, Images, LayoutDashboard, Link2, Server, Settings, ShieldCheck, Users, Video, Megaphone, Target, Building2, RotateCcw, Gauge } from "lucide-react";
 
 const nav = [
   { label: "Overview", href: "/admin", Icon: LayoutDashboard, group: "WORKSPACE" },
@@ -44,6 +44,8 @@ const nav = [
   { label: "Activity log", href: "/admin/activity", Icon: Activity, group: "SYSTEM" },
   { label: "Settings", href: "/admin/settings", Icon: Settings, group: "SYSTEM" },
   { label: "Security", href: "/admin/security", Icon: ShieldCheck, group: "SYSTEM" },
+  { label: "Reset & recovery", href: "/admin/reset", Icon: RotateCcw, group: "SYSTEM" },
+  { label: "Performance & speed", href: "/admin/performance", Icon: Gauge, group: "SYSTEM" },
 ];
 
 export default function AdminSidebar({ collapsed = false }: { collapsed?: boolean }) {

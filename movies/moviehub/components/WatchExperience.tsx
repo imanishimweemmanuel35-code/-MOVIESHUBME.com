@@ -72,15 +72,6 @@ export default function WatchExperience({ title, posterUrl, sources, subtitles, 
   const captions = subtitles.filter((subtitle) => subtitle.format.toUpperCase() === "VTT");
 
   useEffect(() => {
-    setResumePoint(0);
-    setPlaybackError("");
-    setPlaybackRate(1);
-    setHlsLevels([]);
-    setSelectedHlsLevel("auto");
-    lastProgressWrite.current = 0;
-  }, [selected?.id]);
-
-  useEffect(() => {
     const video = videoRef.current;
     if (!selected || player?.kind !== "video" || !/\.m3u8(?:$|\?)/i.test(player.url) || !video) return;
     let cancelled = false;
@@ -131,7 +122,17 @@ export default function WatchExperience({ title, posterUrl, sources, subtitles, 
       video.removeAttribute("src");
       video.load();
     };
-  }, [selected?.id, player]);
+  }, [selected, player]);
+
+  function selectSource(id: string) {
+    setSelectedId(id);
+    setResumePoint(0);
+    setPlaybackError("");
+    setPlaybackRate(1);
+    setHlsLevels([]);
+    setSelectedHlsLevel("auto");
+    lastProgressWrite.current = 0;
+  }
 
   function restoreProgress() {
     if (!selected || !videoRef.current) return;
@@ -212,7 +213,7 @@ export default function WatchExperience({ title, posterUrl, sources, subtitles, 
 
           <div className="watch-source-panel">
             <div className="watch-panel-title"><h3>Available streams</h3><span>Choose a source</span></div>
-            {sources.length ? <div className="watch-source-list">{sources.map((source) => <button type="button" key={source.id} onClick={() => setSelectedId(source.id)} className={`watch-source-option${selected?.id === source.id ? " selected" : ""}`} aria-pressed={selected?.id === source.id}>
+            {sources.length ? <div className="watch-source-list">{sources.map((source) => <button type="button" key={source.id} onClick={() => selectSource(source.id)} className={`watch-source-option${selected?.id === source.id ? " selected" : ""}`} aria-pressed={selected?.id === source.id}>
               <span className="watch-resolution">{source.resolution}</span><span className="watch-source-detail"><b>{source.provider}</b><small>{source.language}{source.fileSize ? ` · ${source.fileSize}` : ""}</small></span><Play size={15}/>
             </button>)}</div> : <p className="watch-no-sources">No authorized playback sources have been added for this title.</p>}
           </div>

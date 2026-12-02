@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import type { Movie } from "@/types";
 
@@ -20,12 +21,12 @@ export default function MovieCard({ movie }: Props) {
           onMouseLeave={() => setHovered(false)}
           style={{
             aspectRatio: "2 / 3", width: "100%", position: "relative", overflow: "hidden", borderRadius: "7px 7px 0 0",
-            background: "#20242e", backgroundImage: `url('${movie.posterUrl}')`,
-            backgroundSize: "cover", backgroundPosition: "center",
+            background: "#20242e",
             transition: "transform .25s",
             transform: hovered ? "translateY(-4px)" : "translateY(0)",
           }}
         >
+          <Image src={movie.posterUrl} alt={`${movie.title} poster`} fill sizes="(max-width: 560px) 46vw, (max-width: 1050px) 24vw, 16vw" quality={72} loading="lazy" unoptimized={!movie.posterUrl.startsWith("https://images.unsplash.com/")} style={{ objectFit: "cover" }} />
           {/* Gradient overlay */}
           <div style={{ position: "absolute", inset: "30% 0 0", background: "linear-gradient(0deg,rgba(0,0,0,.55),transparent)" }} />
 

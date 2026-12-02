@@ -3,6 +3,14 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./database";
 
+function countryFromTrustedHost(request: Request) {
+  // These headers are only trustworthy when the production origin is reachable
+  // through a proxy that overwrites them (for example, Cloudflare or Vercel).
+  const value = request.headers.get("cf-ipcountry") ?? request.headers.get("x-vercel-ip-country");
+  const country = value?.trim().toUpperCase();
+  return country && /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     CredentialsProvider({
@@ -11,7 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
 
         const email = String(credentials.email).trim().toLowerCase();
@@ -30,7 +38,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!passwordMatch) return null;
 
-        await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+        await prisma.$executeRaw`UPDATE "User" SET "lastLoginAt" = ${new Date()}, "lastLoginCountry" = ${countryFromTrustedHost(request)} WHERE "id" = ${user.id}`;
 
         return { id: user.id, name: user.name, email: user.email, role: user.role };
       },

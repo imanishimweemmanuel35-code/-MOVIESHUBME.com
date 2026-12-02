@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Movie } from "@/types";
@@ -19,7 +20,7 @@ export default function FeaturedSlider({ movies }: { movies: Movie[] }) {
 
   return (
     <section className="feature-hero" aria-label="Featured releases">
-      {movies.map((item, index) => <div key={item.id} className={`feature-backdrop ${index === active ? "is-active" : ""}`} style={{ backgroundImage: `url('${item.backdropUrl ?? item.posterUrl}')` }} aria-hidden="true" />)}
+      <div key={movie.id} className="feature-backdrop is-active" aria-hidden="true"><Image src={movie.backdropUrl ?? movie.posterUrl} alt="" fill sizes="100vw" priority={active === 0} quality={75} unoptimized={!(movie.backdropUrl ?? movie.posterUrl).startsWith("https://images.unsplash.com/")} style={{ objectFit: "cover" }} /></div>
       <div className="feature-shade" />
       <div className="feature-copy" key={movie.id}>
         <div className="feature-kicker"><span /> FEATURED RELEASE</div>
