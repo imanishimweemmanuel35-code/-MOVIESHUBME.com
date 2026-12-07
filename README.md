@@ -4,3 +4,4 @@ The full MoviesHubME application is a Next.js server app in [`movies/moviehub`](
 
 GitHub Actions runs the Next.js lint, type, and production-build checks from [`movies/moviehub`](movies/moviehub/) on pushes and pull requests. The previous workflow that published the legacy static `movies/` folder has been removed so it does not replace the real app with an outdated website.
 # -MOVIESHUBME.com
+# -MOVIESHUBME.com
