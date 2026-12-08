@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep Next.js output tracing scoped to this app when the parent workspace
+  // contains unrelated package-lock.json files.
+  outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   images: {
     remotePatterns: [
